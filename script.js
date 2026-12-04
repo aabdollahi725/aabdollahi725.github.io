@@ -2,14 +2,8 @@ const videoStates = new Map();
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 function syncVideo(video) {
-  const { active, visible, manuallyPaused } = videoStates.get(video);
-  if (!active || !visible || document.hidden) {
-    video.pause();
-  } else if (!manuallyPaused && !reducedMotion.matches && video.paused && !video.ended) {
-    video.play().catch(() => {
-      // The poster remains available if the browser blocks autoplay.
-    });
-  }
+  const { active, visible } = videoStates.get(video);
+  if (!active || !visible || document.hidden) video.pause();
 }
 
 const videoObserver = new IntersectionObserver(entries => {
@@ -51,7 +45,7 @@ for (const project of document.querySelectorAll("[data-project]")) {
     video.playsInline = true;
     video.defaultMuted = true;
     video.muted = true;
-    video.preload = "metadata";
+    video.preload = "none";
     video.setAttribute("aria-label", title + " demo");
     if (config.poster) video.poster = config.poster;
     if (config.width && config.height) {
@@ -65,7 +59,7 @@ for (const project of document.querySelectorAll("[data-project]")) {
 
     media.classList.add("video-media");
     screen.append(video);
-    const state = { active: !project.closest("[data-carousel]"), visible: false, manuallyPaused: false };
+    const state = { active: !project.closest("[data-carousel]"), visible: false };
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "video-toggle";
@@ -79,11 +73,10 @@ for (const project of document.querySelectorAll("[data-project]")) {
     }
     toggle.addEventListener("click", () => {
       if (video.paused || video.ended) {
-        state.manuallyPaused = false;
+        if (!video.hasAttribute("src")) video.src = config.video;
         if (video.ended) video.currentTime = 0;
         video.play().catch(updateToggle);
       } else {
-        state.manuallyPaused = true;
         video.pause();
       }
     });
@@ -100,7 +93,6 @@ for (const project of document.querySelectorAll("[data-project]")) {
 
     videoStates.set(video, state);
     videoObserver.observe(video);
-    video.src = config.video;
   }
 }
 
