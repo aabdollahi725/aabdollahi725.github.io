@@ -578,7 +578,7 @@ nav a:hover, nav a[aria-current] { color: var(--ink); background: #f0f0ef; }
     line-height: 1.15;
     letter-spacing: -.025em;
   }
-  .intro { margin-top: 20px; }
+  .intro, .contact-intro { margin-top: 20px; }
   .intro p, .contact p { line-height: 1.6; }
   .intro p + p { margin-top: 12px; }
   .project-group { margin-top: 32px; }
@@ -647,8 +647,31 @@ nav a:hover, nav a[aria-current] { color: var(--ink); background: #f0f0ef; }
 }
 
 @media (min-width: 601px) {
-  .feature-card { --card-padding: 25px; align-items: start; }
+  :root {
+    --page-start: clamp(112px, 10.5vw, 150px);
+    --section-space: 48px;
+    --heading-space: 20px;
+    --section-heading-space: 16px;
+  }
+
+  .hero, .projects, .contact { padding-block-start: var(--page-start); }
+  .hero { padding-block-end: var(--section-space); }
+  .featured { padding-block-end: 72px; }
+  .projects, .contact { padding-block-end: 72px; }
+  .intro, .contact-intro { margin-block-start: var(--heading-space); }
+  .contact-links, .project-group { margin-block-start: 24px; }
+  .project-group + .project-group { margin-block-start: var(--section-space); }
+  .featured-heading, .carousel-heading, .project-index {
+    margin-block-end: var(--section-heading-space);
+  }
+
+  .feature-card { --card-padding: 25px; align-items: start; column-gap: 24px; }
   .feature-card .project-copy { padding-top: 20px; }
+  .feature-card .project-copy h3 { line-height: 1.2; }
+  .feature-card .project-copy p { margin-block-start: 12px; }
+  .feature-card .tech-chips { margin-block-start: 16px; }
+  .feature-card .repo { margin-block-start: 20px; }
+  .feature-card .bazaar-link { margin-block-start: 12px; }
   [data-project="dastranj"].feature-card .project-copy { padding-top: 0; }
 }
 
