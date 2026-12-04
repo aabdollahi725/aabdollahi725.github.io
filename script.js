@@ -59,10 +59,60 @@ for (const project of document.querySelectorAll("[data-project]")) {
 
     media.classList.add("video-media");
     screen.append(video);
+    if (config.poster) {
+      const poster = document.createElement("img");
+      poster.className = "video-poster";
+      poster.alt = "";
+      poster.src = config.poster;
+      screen.append(poster);
+
+      video.addEventListener("playing", () => {
+        if (typeof video.requestVideoFrameCallback === "function") {
+          video.requestVideoFrameCallback(() => { poster.hidden = true; });
+        } else {
+          poster.hidden = true;
+        }
+      }, { once: true });
+    }
+
     const state = { active: !project.closest("[data-carousel]"), visible: false };
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "video-toggle";
+
+    const timeline = document.createElement("div");
+    timeline.className = "video-timeline";
+    const seek = document.createElement("input");
+    seek.type = "range";
+    seek.min = "0";
+    seek.max = "0";
+    seek.step = "any";
+    seek.setAttribute("aria-label", title + " video position");
+    const timing = document.createElement("span");
+    timing.className = "video-timing";
+    const track = document.createElement("div");
+    track.className = "video-seek";
+    track.append(seek);
+    timeline.append(track, toggle, timing);
+
+    function formatTime(seconds) {
+      const whole = Math.max(0, Math.ceil(seconds));
+      return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
+    }
+
+    function updateTimeline() {
+      const knownDuration = Number.isFinite(video.duration) && video.duration > 0;
+      seek.disabled = !knownDuration;
+      seek.max = knownDuration ? video.duration : 0;
+      seek.value = video.currentTime;
+      const progress = knownDuration ? Math.min(100, 100 * video.currentTime / video.duration) : 0;
+      seek.style.setProperty("--played", progress + "%");
+      timing.textContent = knownDuration
+        ? formatTime(video.currentTime) + " / " + formatTime(video.duration)
+        : (video.hasAttribute("src") ? "Loading…" : "0:00 / –:––");
+      if (knownDuration) seek.setAttribute("aria-valuetext", formatTime(video.currentTime) + " of " + formatTime(video.duration));
+    }
+
     function updateToggle() {
       const paused = video.paused || video.ended;
       toggle.dataset.state = paused ? "play" : "pause";
@@ -71,17 +121,23 @@ for (const project of document.querySelectorAll("[data-project]")) {
     for (const event of ["play", "pause", "ended"]) {
       video.addEventListener(event, updateToggle);
     }
+    for (const event of ["loadedmetadata", "durationchange", "timeupdate", "ended"]) {
+      video.addEventListener(event, updateTimeline);
+    }
+    seek.addEventListener("input", () => { video.currentTime = Number(seek.value); });
     toggle.addEventListener("click", () => {
       if (video.paused || video.ended) {
         if (!video.hasAttribute("src")) video.src = config.video;
         if (video.ended) video.currentTime = 0;
+        updateTimeline();
         video.play().catch(updateToggle);
       } else {
         video.pause();
       }
     });
     updateToggle();
-    media.replaceChildren(screen, toggle);
+    updateTimeline();
+    media.replaceChildren(screen, timeline);
 
     video.addEventListener("error", () => {
       placeholder.lastElementChild.textContent = "Demo video unavailable";

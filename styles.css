@@ -163,7 +163,7 @@ nav a:hover, nav a[aria-current] { color: var(--ink); background: #f0f0ef; }
 .bazaar-link img { display: block; width: 132px; max-width: 100%; }
 
 .feature-card {
-  --card-video-width: 164px;
+  --card-video-width: 184px;
   --card-padding: clamp(12px, 3vw, 18px);
   min-height: calc(var(--card-video-width) * 800 / 388 + var(--card-padding) * 2 + 2px);
   position: relative;
@@ -194,8 +194,8 @@ nav a:hover, nav a[aria-current] { color: var(--ink); background: #f0f0ef; }
   background: transparent;
   padding: 8px 0 46px;
 }
-.video-screen { width: min(100%, var(--card-video-width, 164px)); }
-.media.video-media video {
+.video-screen { position: relative; width: min(100%, var(--card-video-width, 164px)); }
+.media.video-media :is(video, .video-poster) {
   display: block;
   width: 100%;
   height: auto;
@@ -211,7 +211,7 @@ nav a:hover, nav a[aria-current] { color: var(--ink); background: #f0f0ef; }
   background: url("assets/mockups/iphone-16-pro-max.png") center / 100% 100% no-repeat;
   filter: drop-shadow(0 3px 4px rgb(22 33 46 / 18%));
 }
-.project[data-project="friendsFavoriteMovies"] .video-screen video,
+.project[data-project="friendsFavoriteMovies"] .video-screen :is(video, .video-poster),
 .preview-device--ios img {
   position: absolute;
   inset: 1.4% 3.9%;
@@ -223,7 +223,7 @@ nav a:hover, nav a[aria-current] { color: var(--ink); background: #f0f0ef; }
   box-shadow: none;
 }
 
-.project[data-project="friendsFavoriteMovies"] .video-screen video {
+.project[data-project="friendsFavoriteMovies"] .video-screen :is(video, .video-poster) {
   inset: 1.5% 4.1%;
   width: 91.8%;
   height: 97%;
@@ -244,7 +244,7 @@ nav a:hover, nav a[aria-current] { color: var(--ink); background: #f0f0ef; }
 
 @media (max-width: 430px) {
   .feature-card {
-    --card-video-width: 145px;
+    --card-video-width: min(184px, 60vw);
     grid-template-columns: minmax(0, 1fr);
     min-height: calc(140px + var(--card-video-width) * 800 / 388 + var(--card-padding) * 2 + 2px);
   }
@@ -328,8 +328,8 @@ nav a:hover, nav a[aria-current] { color: var(--ink); background: #f0f0ef; }
   aspect-ratio: 388 / 800;
   background: url("assets/mockups/iphone-16-pro-max.png") center / 100% 100% no-repeat;
 }
-[data-project="dice"] .video-screen video,
-[data-project="scoreKeeper"] .video-screen video {
+[data-project="dice"] .video-screen :is(video, .video-poster),
+[data-project="scoreKeeper"] .video-screen :is(video, .video-poster) {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -364,7 +364,7 @@ nav a:hover, nav a[aria-current] { color: var(--ink); background: #f0f0ef; }
   background: #5e6574;
   pointer-events: none;
 }
-#android-slides :is(.video-screen video, .preview-device--android img) {
+#android-slides :is(.video-screen :is(video, .video-poster), .preview-device--android img) {
   display: block;
   width: 100%;
   height: 100%;
@@ -373,20 +373,29 @@ nav a:hover, nav a[aria-current] { color: var(--ink); background: #f0f0ef; }
   background: #14151a;
   box-shadow: none;
 }
+:where(.media.video-media) .video-poster {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.media.video-media .video-poster[hidden] { display: none; }
 .video-toggle {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  margin-top: 8px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
-  background: #e3e7ed;
-  color: #333c49;
+  background: #e9ebef;
+  color: #141c2b;
   cursor: pointer;
 }
-.video-toggle:hover { background: #d3dae4; }
-.video-toggle:focus-visible { outline: 2px solid #333c49; outline-offset: 3px; }
+.video-toggle:hover { background: #dce1ea; }
+.video-toggle:focus-visible, .video-timeline input:focus-visible {
+  outline: 2px solid #333c49;
+  outline-offset: 3px;
+}
 .video-toggle::before { content: ""; }
 .video-toggle[data-state="play"]::before {
   margin-left: 3px;
@@ -398,7 +407,49 @@ nav a:hover, nav a[aria-current] { color: var(--ink); background: #f0f0ef; }
   height: 12px;
   border-inline: 3px solid currentColor;
 }
-
+.video-timeline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 3px 8px;
+  width: min(100%, var(--card-video-width, 184px));
+  margin-top: 7px;
+}
+.video-seek {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  background: #e9ebef;
+}
+.video-timeline input {
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.video-timeline input:disabled { cursor: default; }
+.video-timeline input::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #465166 var(--played, 0%), #b9bec7 var(--played, 0%));
+}
+.video-timeline input::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-top: -2.5px;
+  border: 0;
+  border-radius: 50%;
+  background: #465166;
+}
+.video-timeline input::-moz-range-track { height: 5px; border-radius: 999px; background: #b9bec7; }
+.video-timeline input::-moz-range-progress { height: 5px; border-radius: 999px; background: #465166; }
+.video-timeline input::-moz-range-thumb { width: 10px; height: 10px; border: 0; border-radius: 50%; background: #465166; }
+.video-timing { grid-column: 1; text-align: center; color: #465166; font-size: 12px; font-variant-numeric: tabular-nums; }
 .tech-chips {
   display: flex;
   flex-wrap: wrap;
@@ -418,4 +469,10 @@ nav a:hover, nav a[aria-current] { color: var(--ink); background: #f0f0ef; }
 [data-project="dastranj"].feature-card {
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
+}
+
+#android-slides .video-screen .video-poster {
+  inset: 5px;
+  width: calc(100% - 10px);
+  height: calc(100% - 10px);
 }
