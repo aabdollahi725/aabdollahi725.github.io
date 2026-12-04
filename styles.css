@@ -476,3 +476,94 @@ nav a:hover, nav a[aria-current] { color: var(--ink); background: #f0f0ef; }
   width: calc(100% - 10px);
   height: calc(100% - 10px);
 }
+
+@media (max-width: 600px) {
+  :root { --mobile-toolbar-offset: 78px; }
+  .shell { width: calc(100% - 32px); }
+  .toolbar {
+    position: sticky;
+    inset: 0 0 auto;
+    padding: max(8px, env(safe-area-inset-top)) 0 6px;
+  }
+  .toolbar-inner {
+    width: calc(100% - 20px);
+    gap: 8px;
+    padding: 4px 6px 4px 8px;
+    border-radius: 20px;
+    background: rgb(255 255 255 / 90%);
+  }
+  .identity {
+    min-width: 0;
+    gap: 7px;
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .identity img { width: 34px; height: 34px; flex-basis: 34px; }
+  .identity span { overflow-wrap: anywhere; }
+  .toolbar nav { flex-shrink: 0; gap: 1px; }
+  .toolbar nav a {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 7px;
+    border-radius: 15px;
+    font-size: 13px;
+  }
+
+  main, #featured, .projects .project { scroll-margin-top: var(--mobile-toolbar-offset); }
+  .hero { padding-block: 35px 36px; }
+  .projects, .contact { padding-block: 31px 40px; }
+  .hero h1, .projects h1, .contact h1 { font-size: clamp(30px, 8vw, 42px); }
+  .intro { margin-top: 15px; }
+  .intro p, .contact p { font-size: 16px; }
+  .text-link { min-height: 44px; align-items: center; margin-top: 9px; }
+  .featured { padding-bottom: 36px; }
+  .featured-heading { align-items: center; margin-bottom: 8px; }
+  .featured-heading a { display: grid; align-items: center; min-height: 44px; text-align: right; }
+
+  .project-group { margin-top: 22px; }
+  .carousel-heading { margin-bottom: 8px; }
+  .project-index { gap: 6px; margin-bottom: 10px; }
+  .project-index a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+  .feature-card {
+    --card-video-width: min(184px, 60vw);
+    --card-padding: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    align-content: start;
+    gap: 14px;
+    border-radius: 18px;
+  }
+  .projects .project { align-self: start; }
+  .projects .project-list { scroll-snap-type: x mandatory; }
+  .feature-card .project-copy h3 { font-size: clamp(19px, 5vw, 23px); }
+  .project p { font-size: 15px; line-height: 1.55; }
+  .repo, .bazaar-link {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    min-height: 44px;
+  }
+  .bazaar-link { margin: 12px 0 0 6px; }
+  .carousel-controls { margin-top: 8px; }
+  .carousel-dots button { width: 44px; height: 44px; }
+  .video-timeline input { height: 40px; }
+  .contact-links { margin-top: 18px; }
+  .contact-links a { min-height: 64px; gap: 10px; }
+}
+
+@media (max-width: 350px) {
+  :root { --mobile-toolbar-offset: 120px; }
+  .toolbar-inner { display: grid; gap: 2px; padding: 4px 6px; }
+  .toolbar nav { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .identity { padding-inline: 5px; }
+  .identity span { overflow-wrap: normal; }
+  .hero { padding-top: 25px; }
+  .bazaar-link { display: flex; margin-inline-start: 0; }
+}
