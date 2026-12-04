@@ -1,33 +1,12 @@
-/*
- * اطلاعات خودتان را اینجا وارد کنید؛ لینک خالی در سایت نمایش داده نمی‌شود.
- * نام و اطلاعات تماس زیر را صاحب سایت ارائه کرده است.
- * آدرس وب باید با https:// شروع شود. ایمیل را بدون mailto: بنویسید.
- * مسیر تصویر باید نسبی باشد، مثلاً ./assets/screenshots/dice.webp
- * متن معرفی و کارت‌ها در index.html است.
- */
 window.PORTFOLIO = {
-  name: "احمدرضا عبداللهی",
-  github: "https://github.com/aabdollahi725",
-  linkedin: "https://www.linkedin.com/in/ahmadreza-abdollahi",
-  email: "aabdollahi725@gmail.com",
+  bazaarBadge: "assets/brands/get-it-on-bazaar-fa.png",
   projects: {
-    dice: {
-      comingSoon: false,
-      repo: "https://github.com/aabdollahi725/DiceRoller",
-      screenshot: "assets/screenshots/dice-roller.png",
-      screenshotAlt: "نمای واقعی Dice Roller با سه تاس و دکمه‌های افزودن و حذف"
-    },
-    storybook: {
-      comingSoon: true,
-      repo: "",
-      screenshot: "",
-      screenshotAlt: "اسکرین‌شات واقعی تمرین Storybook"
-    },
-    onboarding: {
-      comingSoon: true,
-      repo: "",
-      screenshot: "",
-      screenshotAlt: "اسکرین‌شات واقعی تمرین Onboarding"
-    }
+    friendsFavoriteMovies: { repo: "https://github.com/aabdollahi725/FriendsFavoriteMovies", video: "assets/videos/friends-favorite-movies.mp4",
+      poster: "assets/videos/friends-favorite-movies.jpg", width: 936, height: 2028 },
+    dice: { repo: "https://github.com/aabdollahi725/DiceRoller", video: "assets/videos/dice-roller.mp4", poster: "assets/videos/dice-roller.jpg" },
+    scoreKeeper: { repo: "", video: "assets/videos/score-keeper.mp4", poster: "assets/videos/score-keeper.jpg" },
+    nikeStore: { repo: "https://github.com/aabdollahi725/NikeStore", video: "assets/videos/nike-store.mp4", poster: "assets/videos/nike-store.jpg" },
+    karnama: { repo: "https://github.com/aabdollahi725/TodoList2", video: "assets/videos/karnama.mp4", poster: "assets/videos/karnama.jpg", bazaar: "https://cafebazaar.ir/app/com.example.todolist2" },
+    dastranj: { repo: "https://github.com/aabdollahi725/Dastranj", video: "", bazaar: "https://cafebazaar.ir/app/ir.dastranj.app" }
   }
 };

@@ -1,184 +1,205 @@
-/* Small progressive enhancements; no framework, build step or network request. */
-(() => {
-  "use strict";
-  const config = window.PORTFOLIO || {};
-  const root = document.documentElement;
-  const $ = (selector, parent = document) => parent.querySelector(selector);
-  const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
-  const clean = value => typeof value === "string" ? value.trim() : "";
-  root.classList.add("js");
+const videoStates = new Map();
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-  const name = clean(config.name);
-  if (name) {
-    $$("[data-name]").forEach(node => { node.textContent = name; });
-    document.title = `${name} — توسعه‌دهنده موبایل`;
-    $('meta[name="description"]').content = `پورتفولیوی ${name}؛ توسعه‌دهنده Android با حدود سه سال تجربه تمرینی، در آغاز یادگیری SwiftUI و جویای کارآموزی iOS.`;
-    $(".site-header .brand").setAttribute("aria-label", `${name}، ابتدای صفحه`);
+function syncVideo(video) {
+  const { active, visible, manuallyPaused } = videoStates.get(video);
+  if (!active || !visible || document.hidden) {
+    video.pause();
+  } else if (!manuallyPaused && !reducedMotion.matches && video.paused && !video.ended) {
+    video.play().catch(() => {
+      // The poster remains available if the browser blocks autoplay.
+    });
+  }
+}
+
+const videoObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    const state = videoStates.get(entry.target);
+    if (!state) continue;
+    state.visible = entry.intersectionRatio >= .5;
+    syncVideo(entry.target);
+  }
+}, { threshold: .5 });
+
+for (const project of document.querySelectorAll("[data-project]")) {
+  const config = window.PORTFOLIO?.projects[project.dataset.project];
+  if (!config) continue;
+
+  const repo = project.querySelector(".repo");
+  if (config.repo) {
+    const title = project.querySelector("h3").textContent;
+    repo.href = config.repo;
+    repo.setAttribute("aria-label", "View " + title + " on GitHub");
+    repo.querySelector("span").textContent = "View on GitHub";
   }
 
-  // Only complete HTTPS URLs are used for external links.
-  function webURL(value) {
-    try {
-      const url = new URL(clean(value));
-      return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
-    } catch { return ""; }
+  const bazaar = project.querySelector(".bazaar-link");
+  if (bazaar && config.bazaar && window.PORTFOLIO.bazaarBadge) {
+    bazaar.href = config.bazaar;
+    bazaar.querySelector("img").src = window.PORTFOLIO.bazaarBadge;
+    bazaar.hidden = false;
   }
-  function activateLink(node, href, external = true) {
-    node.href = href;
-    node.removeAttribute("aria-disabled");
-    if (external) {
-      node.target = "_blank";
-      node.rel = "noopener noreferrer";
+
+  if (config.video) {
+    const placeholder = project.querySelector(".video-placeholder");
+    const media = placeholder.parentElement;
+    const video = document.createElement("video");
+    const screen = document.createElement("div");
+    screen.className = "video-screen";
+    const title = project.querySelector(".project-copy :is(h2, h3)").textContent;
+
+    video.playsInline = true;
+    video.defaultMuted = true;
+    video.muted = true;
+    video.preload = "metadata";
+    video.setAttribute("aria-label", title + " demo");
+    if (config.poster) video.poster = config.poster;
+    if (config.width && config.height) {
+      media.style.setProperty("--video-ratio", config.width + " / " + config.height);
     }
-  }
-  ["github", "linkedin"].forEach(key => {
-    const href = webURL(config[key]);
-    if (!href) return;
-    activateLink($(`[data-contact="${key}"]`), href);
-    const label = $(`[data-contact-label="${key}"]`);
-    label.textContent = href.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
-    label.dir = "ltr";
-  });
-  const email = clean(config.email);
-  const validEmail = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) && !/[?&#]/.test(email);
-  if (validEmail) {
-    activateLink($('[data-contact="email"]'), `mailto:${email}`, false);
-    const label = $('[data-contact-label="email"]');
-    label.textContent = email;
-    label.dir = "ltr";
-    $(".copy-email").hidden = false;
-  }
-  let toastTimer;
-  function notify(message) {
-    const toast = $(".toast");
-    clearTimeout(toastTimer);
-    toast.textContent = message;
-    toast.classList.add("visible");
-    toastTimer = setTimeout(() => toast.classList.remove("visible"), 3500);
-  }
-  $(".copy-email").addEventListener("click", async () => {
-    try {
-      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
-      await navigator.clipboard.writeText(email);
-      notify("ایمیل کپی شد.");
-    } catch {
-      const selection = window.getSelection();
-      if (selection) {
-        const range = document.createRange();
-        range.selectNodeContents($('[data-contact-label="email"]'));
-        selection.removeAllRanges();
-        selection.addRange(range);
+    video.addEventListener("loadedmetadata", () => {
+      if (video.videoWidth && video.videoHeight) {
+        media.style.setProperty("--video-ratio", video.videoWidth + " / " + video.videoHeight);
       }
-      notify("کپی خودکار در دسترس نیست؛ ایمیل را انتخاب و کپی کنید.");
-    }
-  });
+    });
 
-  $$("[data-project]").forEach(card => {
-    const key = card.dataset.project;
-    const data = config.projects?.[key] || {};
-    const pending = data.comingSoon === true;
-    card.classList.toggle("is-coming-soon", pending);
-    const content = $(".project-content", card);
-    content.inert = pending;
-    if (pending) {
-      content.setAttribute("aria-hidden", "true");
-      card.setAttribute("aria-label", "بزودی");
-    } else {
-      content.removeAttribute("aria-hidden");
-      card.removeAttribute("aria-label");
+    media.classList.add("video-media");
+    screen.append(video);
+    const state = { active: !project.closest("[data-carousel]"), visible: false, manuallyPaused: false };
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "video-toggle";
+    function updateToggle() {
+      const paused = video.paused || video.ended;
+      toggle.dataset.state = paused ? "play" : "pause";
+      toggle.setAttribute("aria-label", (paused ? "Play " : "Pause ") + title + " demo");
     }
-    $(".coming-soon", card).hidden = !pending;
-    const link = $("[data-repo]", card);
-    const href = webURL(data.repo);
-    link.hidden = !href;
-    if (!href) link.removeAttribute("href");
-    if (href) {
-      activateLink(link, href);
-      link.hidden = false;
-      link.setAttribute("aria-label", `مشاهده کد ${$("h3", card).textContent} در GitHub، زبانه جدید`);
+    for (const event of ["play", "pause", "ended"]) {
+      video.addEventListener(event, updateToggle);
     }
-    const path = clean(data.screenshot);
-    // Relative paths work for local files and GitHub Pages project sites.
-    if (!path || /^(?:[a-z][a-z\d+.-]*:|[\\/]|.*\\)/i.test(path)) return;
-    const img = $(".project-screenshot", card);
-    const illustration = $(".project-illustration", card);
-    img.alt = clean(data.screenshotAlt) || `نمای پروژه ${$("h3", card).textContent}`;
-    function showScreenshot() {
-      img.hidden = false;
-      if (illustration) illustration.hidden = true;
-      const artwork = $(".project-art", card);
-      artwork.removeAttribute("role");
-      artwork.removeAttribute("aria-label");
-    }
-    img.addEventListener("load", showScreenshot, { once: true });
-    img.addEventListener("error", () => {
-      if (illustration) { img.hidden = true; illustration.hidden = false; }
+    toggle.addEventListener("click", () => {
+      if (video.paused || video.ended) {
+        state.manuallyPaused = false;
+        if (video.ended) video.currentTime = 0;
+        video.play().catch(updateToggle);
+      } else {
+        state.manuallyPaused = true;
+        video.pause();
+      }
+    });
+    updateToggle();
+    media.replaceChildren(screen, toggle);
+
+    video.addEventListener("error", () => {
+      placeholder.lastElementChild.textContent = "Demo video unavailable";
+      media.classList.remove("video-media");
+      media.replaceChildren(placeholder);
+      videoObserver.unobserve(video);
+      videoStates.delete(video);
     }, { once: true });
-    img.loading = "eager";
-    img.src = path;
-    if (img.complete && img.naturalWidth) showScreenshot();
-    if (key === "dice") {
-      const heroImage = $("[data-hero-screenshot]");
-      heroImage.src = path;
-      heroImage.alt = img.alt;
-    }
+
+    videoStates.set(video, state);
+    videoObserver.observe(video);
+    video.src = config.video;
+  }
+}
+
+for (const carousel of document.querySelectorAll("[data-carousel]")) {
+  const track = carousel.querySelector(".project-list");
+  const slides = [...track.children];
+  const controls = carousel.querySelector(".carousel-controls");
+  const dots = carousel.querySelector(".carousel-dots");
+  const links = [...carousel.querySelectorAll(".project-index a")];
+  let activeIndex = -1;
+
+  const indicators = slides.map((slide, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-label", "Show " + slide.querySelector("h3").textContent);
+    button.setAttribute("aria-controls", track.id);
+    button.addEventListener("click", () => selectSlide(index));
+    dots.append(button);
+    return button;
   });
 
-  const themeButton = $(".theme-toggle");
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
-  let savedTheme;
-  try { savedTheme = localStorage.getItem("portfolio-theme"); } catch { /* Storage is optional. */ }
-  let manualTheme = savedTheme === "dark" || savedTheme === "light";
-  function setTheme(theme) {
-    root.dataset.theme = theme;
-    const dark = theme === "dark";
-    themeButton.setAttribute("aria-label", dark ? "فعال‌کردن حالت روشن" : "فعال‌کردن حالت تیره");
-    $("use", themeButton).setAttribute("href", dark ? "#i-sun" : "#i-moon");
-    $('meta[name="theme-color"]').content = dark ? "#000000" : "#ffffff";
+  function slideOffset(slide) {
+    return slide.getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft;
   }
-  setTheme(manualTheme ? savedTheme : prefersDark.matches ? "dark" : "light");
-  themeButton.hidden = false;
-  themeButton.addEventListener("click", () => {
-    const next = root.dataset.theme === "dark" ? "light" : "dark";
-    manualTheme = true;
-    setTheme(next);
-    try { localStorage.setItem("portfolio-theme", next); } catch { /* Still works without storage. */ }
-  });
-  prefersDark.addEventListener?.("change", event => { if (!manualTheme) setTheme(event.matches ? "dark" : "light"); });
 
-  const menuButton = $(".menu-toggle");
-  const nav = $("#main-nav");
-  menuButton.hidden = false;
-  function setMenu(open) {
-    nav.classList.toggle("is-open", open);
-    menuButton.setAttribute("aria-expanded", String(open));
-    menuButton.setAttribute("aria-label", open ? "بستن منو" : "بازکردن منو");
-    $("use", menuButton).setAttribute("href", open ? "#i-close" : "#i-menu");
+  function showSlide(index, instant = false) {
+    if (!slides[index]) return;
+    track.scrollTo({
+      left: slideOffset(slides[index]),
+      behavior: instant || reducedMotion.matches ? "instant" : "smooth"
+    });
   }
-  menuButton.addEventListener("click", () => setMenu(menuButton.getAttribute("aria-expanded") !== "true"));
-  $$("a", nav).forEach(link => link.addEventListener("click", () => setMenu(false)));
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && nav.classList.contains("is-open")) {
-      setMenu(false);
-      menuButton.focus();
+
+  function selectSlide(index) {
+    if (!slides[index]) return;
+    history.replaceState(null, "", "#" + slides[index].id);
+    showSlide(index);
+  }
+
+  links.forEach((link, index) => link.addEventListener("click", event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    selectSlide(index);
+  }));
+
+  function showLinkedSlide() {
+    const index = slides.findIndex(slide => "#" + slide.id === location.hash);
+    if (index >= 0) {
+      showSlide(index, true);
+      syncSlides();
     }
-  });
-  document.addEventListener("click", event => {
-    if (!event.target.closest(".site-header")) setMenu(false);
-  });
-  window.matchMedia("(min-width: 681px)").addEventListener?.("change", () => setMenu(false));
-  if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        $(".site-header").classList.toggle("is-dark", entry.target.id === "projects");
-        $$("a", nav).forEach(link => {
-          if (link.hash === `#${entry.target.id}`) link.setAttribute("aria-current", "location");
-          else link.removeAttribute("aria-current");
-        });
+  }
+
+  function syncSlides() {
+    const index = slides.reduce((nearest, slide, candidate) =>
+      Math.abs(slideOffset(slide) - track.scrollLeft) <
+        Math.abs(slideOffset(slides[nearest]) - track.scrollLeft) ? candidate : nearest, 0);
+    if (index === activeIndex) return;
+    activeIndex = index;
+    for (const choices of [indicators, links]) {
+      choices.forEach((choice, position) => {
+        if (position === index) choice.setAttribute("aria-current", "true");
+        else choice.removeAttribute("aria-current");
       });
-    }, { rootMargin: "-15% 0px -65% 0px" });
-    $$("main section[id]").forEach(section => observer.observe(section));
+    }
+    for (const [slideIndex, slide] of slides.entries()) {
+      const isActive = slideIndex === index;
+      if (!isActive && slide.contains(document.activeElement)) track.focus({ preventScroll: true });
+      slide.inert = !isActive;
+      const video = slide.querySelector("video");
+      const state = videoStates.get(video);
+      if (!state) continue;
+      const wasActive = state.active;
+      state.active = isActive;
+      syncVideo(video);
+      if (wasActive && !state.active && video.readyState > 0) video.currentTime = 0;
+    }
   }
 
-})();
+  track.addEventListener("scroll", syncSlides, { passive: true });
+  track.addEventListener("keydown", event => {
+    if (event.target !== track) return;
+    const target = { ArrowLeft: activeIndex - 1, ArrowRight: activeIndex + 1, Home: 0, End: slides.length - 1 }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    selectSlide(target);
+  });
+  window.addEventListener("hashchange", showLinkedSlide);
+  controls.hidden = slides.length < 2;
+  showLinkedSlide();
+  syncSlides();
+}
+
+window.addEventListener("pagehide", () => {
+  for (const video of document.querySelectorAll("video")) video.pause();
+});
+
+for (const event of ["visibilitychange", "pageshow"]) {
+  window.addEventListener(event, () => {
+    for (const video of videoStates.keys()) syncVideo(video);
+  });
+}
